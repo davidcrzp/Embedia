@@ -1,19 +1,21 @@
 import { renderers } from './renderers.mjs';
 import { c as createExports, s as serverEntrypointModule } from './chunks/_@astrojs-ssr-adapter_DOcTidLx.mjs';
-import { manifest } from './manifest_DzAaleKp.mjs';
+import { manifest } from './manifest_DL111bfR.mjs';
 
 const _page0 = () => import('./pages/_image.astro.mjs');
 const _page1 = () => import('./pages/admin.astro.mjs');
 const _page2 = () => import('./pages/login.astro.mjs');
-const _page3 = () => import('./pages/robots.txt.astro.mjs');
-const _page4 = () => import('./pages/index.astro.mjs');
+const _page3 = () => import('./pages/offline.astro.mjs');
+const _page4 = () => import('./pages/robots.txt.astro.mjs');
+const _page5 = () => import('./pages/index.astro.mjs');
 
 const pageMap = new Map([
     ["node_modules/astro/dist/assets/endpoint/node.js", _page0],
     ["src/pages/admin.astro", _page1],
     ["src/pages/login.astro", _page2],
-    ["src/pages/robots.txt.ts", _page3],
-    ["src/pages/index.astro", _page4]
+    ["src/pages/offline.astro", _page3],
+    ["src/pages/robots.txt.ts", _page4],
+    ["src/pages/index.astro", _page5]
 ]);
 const serverIslandMap = new Map();
 const _manifest = Object.assign(manifest, {
