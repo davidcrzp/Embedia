@@ -1,7 +1,7 @@
 import { a as createComponent, d as renderComponent, r as renderTemplate, m as maybeRenderHead } from '../chunks/astro/server_O3v_sucX.mjs';
 import 'kleur/colors';
-import { $ as $$Base } from '../chunks/Base_2xgjU5R3.mjs';
-import { $ as $$TopBar, a as $$Footer } from '../chunks/Footer_DN3tijPP.mjs';
+import { $ as $$Base } from '../chunks/Base_DIwvxnoG.mjs';
+import { $ as $$TopBar, a as $$Footer } from '../chunks/Footer_Dhjv-LCW.mjs';
 export { renderers } from '../renderers.mjs';
 
 const prerender = false;

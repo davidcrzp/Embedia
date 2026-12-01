@@ -1,6 +1,6 @@
 import { renderers } from './renderers.mjs';
 import { c as createExports, s as serverEntrypointModule } from './chunks/_@astrojs-ssr-adapter_DOcTidLx.mjs';
-import { manifest } from './manifest_ucYd9VlZ.mjs';
+import { manifest } from './manifest_Dh8BeJ5B.mjs';
 
 const _page0 = () => import('./pages/_image.astro.mjs');
 const _page1 = () => import('./pages/admin.astro.mjs');

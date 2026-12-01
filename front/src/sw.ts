@@ -9,6 +9,8 @@ import {
   StaleWhileRevalidate,
 } from 'workbox-strategies';
 import { ExpirationPlugin } from 'workbox-expiration';
+// Añadimos el plugin para gestionar respuestas opacas
+import { CacheableResponsePlugin } from 'workbox-cacheable-response';
 
 declare const self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<{ url: string; revision: string | null }>;
@@ -20,7 +22,6 @@ declare const self: ServiceWorkerGlobalScope & {
 self.skipWaiting();
 clientsClaim();
 
-// Precarga el shell (HTML offline, JS, CSS, iconos)
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
 
@@ -40,7 +41,6 @@ registerRoute(
   pagesStrategy
 );
 
-// Fallback global si la red falla y no hay caché para esa ruta
 setCatchHandler(async ({ event }) => {
   if (event.request.mode === 'navigate') {
     const offlinePage = await caches.match('/offline');
@@ -74,7 +74,6 @@ const graphqlStrategy = new NetworkFirst({
         if (!response || response.status !== 200) return null;
         if (request.method === 'POST') {
           const body = await request.clone().text();
-          // No cachear mutaciones (login, pagos, etc.)
           if (/"query"\s*:\s*"\s*mutation/.test(body)) return null;
         }
         return response;
@@ -89,13 +88,16 @@ registerRoute(
 );
 
 // ─────────────────────────────────────────────────────────────
-// 3. Imágenes de producto → CacheFirst
+// 3. Imágenes de producto → CacheFirst (CON SOPORTE PARA OPAQUE)
+//    Se añade CacheableResponsePlugin para aceptar status 0 y 200.
 // ─────────────────────────────────────────────────────────────
 registerRoute(
   ({ url }) => /\/uploads\/.*\.(png|jpg|jpeg|webp|svg|gif)$/i.test(url.pathname),
   new CacheFirst({
     cacheName: 'product-images',
     plugins: [
+      // ESTE ES EL CAMBIO CLAVE: Permite cachear respuestas opacas (status 0)
+      new CacheableResponsePlugin({ statuses: [0, 200] }),
       new ExpirationPlugin({ maxEntries: 600, maxAgeSeconds: 60 * 60 * 24 * 30 }),
     ],
   })
@@ -142,7 +144,7 @@ registerRoute(
 );
 
 // ─────────────────────────────────────────────────────────────
-// 7. SDK Mercado Pago → NetworkOnly (no cachear)
+// 7. SDK Mercado Pago → NetworkOnly
 // ─────────────────────────────────────────────────────────────
 registerRoute(
   ({ url }) => /^https:\/\/sdk\.mercadopago\.com\//i.test(url.href),

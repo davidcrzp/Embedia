@@ -1,2 +1,2 @@
-export { p as page } from '../chunks/index_CHroMQvg.mjs';
+export { k as page } from '../chunks/index_85Aj-NwH.mjs';
 export { renderers } from '../renderers.mjs';
