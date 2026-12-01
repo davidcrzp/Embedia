@@ -9,41 +9,67 @@ import { Skeleton } from '../../ui/skeleton';
 import CurrencySelector from '../CurrencySelector';
 
 const PAGE_SIZE = 12;
-let ssrConsumed = false;
 
 export default function HomeView({ initialProductos }: { initialProductos?: Producto[] } = {}) {
   const initial = initialProductos ?? [];
-  const bootstrap = !ssrConsumed && initial.length > 0;
-  const [productos, setProductos] = useState<Producto[]>(bootstrap ? initial : []);
-  const [offset, setOffset] = useState(bootstrap ? initial.length : 0);
-  const [cargando, setCargando] = useState(!bootstrap);
+  const [productos, setProductos] = useState<Producto[]>(initial);
+  const [offset, setOffset] = useState(initial.length);
+  const [cargando, setCargando] = useState(initial.length === 0);
   const [error, setError] = useState<string | null>(null);
-  const [hayMas, setHayMas] = useState(bootstrap ? initial.length >= PAGE_SIZE : true);
+  const [hayMas, setHayMas] = useState(true);
+  
   const centinelaRef = useRef<HTMLDivElement | null>(null);
+  const productosRef = useRef(productos);
+
+  // Mantener ref actualizado para saber si ya hay datos en pantalla al fallar
+  useEffect(() => { productosRef.current = productos; }, [productos]);
 
   const cargarPagina = async (nuevoOffset: number) => {
-    setCargando(true); setError(null);
+    if (nuevoOffset === 0 && productosRef.current.length === 0) setCargando(true);
+    setError(null);
+    
     try {
       const data = await gql<{ productos: Producto[] }>(
         `query P($limit: Int!, $offset: Int!) { productos(limit: $limit, offset: $offset) { id nombre precio imagen stock categoria { id nombre } } }`,
         { limit: PAGE_SIZE, offset: nuevoOffset },
       );
       const nuevos = Array.isArray(data?.productos) ? data.productos : [];
+      
       setProductos((prev) => (nuevoOffset === 0 ? nuevos : [...prev, ...nuevos]));
       setOffset(nuevoOffset + nuevos.length);
       if (nuevos.length < PAGE_SIZE) setHayMas(false);
     } catch (e: any) { 
-      setError(String(e?.message ?? 'Error al cargar')); 
+      // Solo mostramos el error si no tenemos nada que mostrar en pantalla
+      if (productosRef.current.length === 0) {
+        setError(String(e?.message ?? 'Error al cargar')); 
+      }
     } finally { 
       setCargando(false); 
     }
   };
 
   useEffect(() => {
-    if (bootstrap) { ssrConsumed = true; return; }
-    setProductos([]); setOffset(0); setHayMas(true);
+    // Siempre cargamos la primera página para poblar la caché del SW.
+    // Si ya tenemos datos por SSR, la carga será silenciosa.
     cargarPagina(0);
   }, [catalogVersion.value]);
+
+  useEffect(() => {
+    // Prefetch del catálogo completo y sus imágenes (solo si hay red)
+    if (typeof navigator !== 'undefined' && navigator.onLine) {
+      gql<{ productos: Producto[] }>(`query AllProducts { productos(limit: 500, offset: 0) { id nombre precio imagen stock categoria { id nombre } } }`)
+        .then((data) => {
+          // Despertar al SW para que guarde las imágenes en CacheFirst
+          (data.productos || []).forEach((p) => {
+            if (p.imagen) {
+              const img = new Image();
+              img.src = imgUrl(p.imagen);
+            }
+          });
+        })
+        .catch(() => {}); // silencioso, es solo prefetch
+    }
+  }, []);
 
   useEffect(() => {
     const el = centinelaRef.current; if (!el) return;
