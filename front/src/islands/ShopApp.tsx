@@ -1,7 +1,8 @@
 import { useEffect, lazy, Suspense } from 'preact/compat';
-import { view } from '../stores/flow';
+import { view, catalogVersion } from '../stores/flow';
 import { bootstrapAuth } from '../stores/auth';
 import { initCurrency } from '../lib/currency';
+import { bootstrapProducts, fetchAllProducts, seedProducts } from '../stores/products';
 import HomeView from './views/HomeView';
 import type { Producto } from '../lib/types';
 
@@ -20,11 +21,20 @@ const Fallback = () => (
 
 export default function ShopApp({ initialProductos }: { initialProductos?: Producto[] } = {}) {
   const v = view.value;
-  
-  useEffect(() => { 
-    bootstrapAuth(); 
-    initCurrency(); 
+
+  useEffect(() => {
+    bootstrapAuth();
+    initCurrency();
+    if (initialProductos) seedProducts(initialProductos);
+    bootstrapProducts();
   }, []);
+
+  // Refrescar productos cuando el catálogo cambia (ej. tras un pedido)
+  useEffect(() => {
+    if (catalogVersion.value > 0) {
+      void fetchAllProducts();
+    }
+  }, [catalogVersion.value]);
 
   useEffect(() => {
     const wrap = document.getElementById('hero-wrap');
