@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
 import { clientsClaim, skipWaiting } from 'workbox-core';
-import { registerRoute, NavigationRoute } from 'workbox-routing';
+import { registerRoute, setCatchHandler } from 'workbox-routing';
 import {
   CacheFirst,
   NetworkFirst,
@@ -17,61 +17,40 @@ declare const self: ServiceWorkerGlobalScope & {
 // ─────────────────────────────────────────────────────────────
 // Ciclo install → activate
 // ─────────────────────────────────────────────────────────────
-self.skipWaiting();       // toma control sin esperar a que cierren pestañas
-clientsClaim();           // reclama clientes abiertos tras activación
+self.skipWaiting();
+clientsClaim();
 
-// Workbox inyecta aquí la lista de assets del build (HTML, JS, CSS, íconos)
+// Precarga el shell (HTML offline, JS, CSS, iconos)
 precacheAndRoute(self.__WB_MANIFEST);
-
-// Elimina entradas de cachés de versiones anteriores
 cleanupOutdatedCaches();
 
 // ─────────────────────────────────────────────────────────────
-// Navegación (HTML) → NetworkFirst con fallback a /offline
+// 1. Navegación (HTML) → NetworkFirst
 // ─────────────────────────────────────────────────────────────
 const pagesStrategy = new NetworkFirst({
   cacheName: 'pages',
   networkTimeoutSeconds: 3,
   plugins: [
-    new ExpirationPlugin({ maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 }),
+    new ExpirationPlugin({ maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 7 }),
   ],
 });
 
-const navigationRoute = new NavigationRoute(pagesStrategy, {
-  denylist: [
-    /^\/admin/,
-    /^\/api/,
-    /^\/auth/,
-    /^\/upload/,
-    /^\/graphql/,
-    /^\/_astro/,
-    /^\/icons/,
-    /^\/manifest\.webmanifest$/,
-    /^\/sw\.js$/,
-  ],
-});
+registerRoute(
+  ({ request }) => request.mode === 'navigate',
+  pagesStrategy
+);
 
-// Fallback: si NetworkFirst agota el timeout y no hay caché, sirve /offline
-self.addEventListener('fetch', (event) => {
-  if (event.request.mode !== 'navigate') return;
-  const url = new URL(event.request.url);
-  if (navigationRoute.options.denylist.some((r) => r.test(url.pathname))) return;
-
-  event.respondWith(
-    pagesStrategy.handle(event).catch(async () => {
-      const cached = await caches.match('/offline');
-      if (cached) return cached;
-      return new Response(
-        '<!doctype html><h1>Sin conexión</h1><p>Recarga cuando vuelvas a tener internet.</p>',
-        { headers: { 'Content-Type': 'text/html; charset=utf-8' }, status: 200 },
-      );
-    }),
-  );
+// Fallback global si la red falla y no hay caché para esa ruta
+setCatchHandler(async ({ event }) => {
+  if (event.request.mode === 'navigate') {
+    const offlinePage = await caches.match('/offline');
+    if (offlinePage) return offlinePage;
+  }
+  return Response.error();
 });
 
 // ─────────────────────────────────────────────────────────────
-// GraphQL (POST) → NetworkFirst con clave por hash del body.
-// Mutations no se cachean.
+// 2. GraphQL (POST) → NetworkFirst con hash por body
 // ─────────────────────────────────────────────────────────────
 const graphqlStrategy = new NetworkFirst({
   cacheName: 'graphql',
@@ -79,14 +58,11 @@ const graphqlStrategy = new NetworkFirst({
   plugins: [
     new ExpirationPlugin({ maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 }),
     {
-      async cacheKeyWillBeUsed({ request }: { request: Request }) {
+      async cacheKeyWillBeUsed({ request }) {
         if (request.method !== 'POST') return request;
         const cloned = request.clone();
         const body = await cloned.text();
-        const buf = await crypto.subtle.digest(
-          'SHA-256',
-          new TextEncoder().encode(body),
-        );
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body));
         const hex = Array.from(new Uint8Array(buf))
           .map((b) => b.toString(16).padStart(2, '0'))
           .join('');
@@ -94,11 +70,11 @@ const graphqlStrategy = new NetworkFirst({
         url.searchParams.set('sw-hash', hex);
         return url.toString();
       },
-      async cacheWillUpdate({ request, response }: { request: Request; response: Response }) {
+      async cacheWillUpdate({ request, response }) {
         if (!response || response.status !== 200) return null;
         if (request.method === 'POST') {
           const body = await request.clone().text();
-          // Excluir mutations para no re-ejecutar acciones offline
+          // No cachear mutaciones (login, pagos, etc.)
           if (/"query"\s*:\s*"\s*mutation/.test(body)) return null;
         }
         return response;
@@ -109,11 +85,11 @@ const graphqlStrategy = new NetworkFirst({
 
 registerRoute(
   ({ url, request }) => url.pathname === '/graphql' && request.method === 'POST',
-  graphqlStrategy,
+  graphqlStrategy
 );
 
 // ─────────────────────────────────────────────────────────────
-// Imágenes de producto → CacheFirst
+// 3. Imágenes de producto → CacheFirst
 // ─────────────────────────────────────────────────────────────
 registerRoute(
   ({ url }) => /\/uploads\/.*\.(png|jpg|jpeg|webp|svg|gif)$/i.test(url.pathname),
@@ -122,11 +98,11 @@ registerRoute(
     plugins: [
       new ExpirationPlugin({ maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 7 }),
     ],
-  }),
+  })
 );
 
 // ─────────────────────────────────────────────────────────────
-// Google Fonts → CacheFirst
+// 4. Google Fonts → CacheFirst
 // ─────────────────────────────────────────────────────────────
 registerRoute(
   ({ url }) => /^https:\/\/fonts\.(googleapis|gstatic)\.com\//i.test(url.href),
@@ -135,11 +111,11 @@ registerRoute(
     plugins: [
       new ExpirationPlugin({ maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 }),
     ],
-  }),
+  })
 );
 
 // ─────────────────────────────────────────────────────────────
-// Tiles de OpenStreetMap → StaleWhileRevalidate
+// 5. Tiles de OpenStreetMap → StaleWhileRevalidate
 // ─────────────────────────────────────────────────────────────
 registerRoute(
   ({ url }) => /^https:\/\/[a-c]\.tile\.openstreetmap\.org\//i.test(url.href),
@@ -148,11 +124,11 @@ registerRoute(
     plugins: [
       new ExpirationPlugin({ maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 7 }),
     ],
-  }),
+  })
 );
 
 // ─────────────────────────────────────────────────────────────
-// Nominatim → NetworkFirst corto
+// 6. Nominatim (Geocoding) → NetworkFirst
 // ─────────────────────────────────────────────────────────────
 registerRoute(
   ({ url }) => /^https:\/\/nominatim\.openstreetmap\.org\//i.test(url.href),
@@ -162,13 +138,13 @@ registerRoute(
     plugins: [
       new ExpirationPlugin({ maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 }),
     ],
-  }),
+  })
 );
 
 // ─────────────────────────────────────────────────────────────
-// SDK Mercado Pago → siempre red
+// 7. SDK Mercado Pago → NetworkOnly (no cachear)
 // ─────────────────────────────────────────────────────────────
 registerRoute(
   ({ url }) => /^https:\/\/sdk\.mercadopago\.com\//i.test(url.href),
-  new NetworkOnly(),
+  new NetworkOnly()
 );

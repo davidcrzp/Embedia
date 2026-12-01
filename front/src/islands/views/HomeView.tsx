@@ -32,8 +32,11 @@ export default function HomeView({ initialProductos }: { initialProductos?: Prod
       setProductos((prev) => (nuevoOffset === 0 ? nuevos : [...prev, ...nuevos]));
       setOffset(nuevoOffset + nuevos.length);
       if (nuevos.length < PAGE_SIZE) setHayMas(false);
-    } catch (e: any) { setError(String(e?.message ?? 'Error al cargar')); }
-    finally { setCargando(false); }
+    } catch (e: any) { 
+      setError(String(e?.message ?? 'Error al cargar')); 
+    } finally { 
+      setCargando(false); 
+    }
   };
 
   useEffect(() => {
@@ -46,10 +49,10 @@ export default function HomeView({ initialProductos }: { initialProductos?: Prod
     const el = centinelaRef.current; if (!el) return;
     const io = new IntersectionObserver((entries) => {
       if (!entries[0].isIntersecting) return;
-	  if (cargando || !hayMas) return;
-	  cargarPagina(offset);
-	}, { rootMargin: '400px 0px' });
-	io.observe(el); return () => io.disconnect();
+      if (cargando || !hayMas) return;
+      cargarPagina(offset);
+    }, { rootMargin: '400px 0px' });
+    io.observe(el); return () => io.disconnect();
   }, [offset, cargando, hayMas]);
 
   return (
@@ -61,14 +64,22 @@ export default function HomeView({ initialProductos }: { initialProductos?: Prod
           <span class="font-mono text-xs text-muted">{cargando && productos.length === 0 ? 'Cargando…' : `${String(productos.length).padStart(2, '0')} productos`}</span>
         </div>
       </div>
+
       {productos.length === 0 && cargando && (
         <div class="grid grid-cols-2 gap-px bg-border md:grid-cols-3 lg:grid-cols-4">
           {Array.from({ length: 8 }).map((_, i) => (<div key={i} class="space-y-3 bg-background p-4"><Skeleton class="aspect-square w-full" /><Skeleton class="h-3 w-3/4" /><Skeleton class="h-4 w-1/3" /></div>))}
         </div>
       )}
+
       {error && productos.length === 0 && (
-        <div class="border border-destructive/40 bg-destructive/5 p-4 text-sm"><p class="mb-2 font-mono text-xs text-destructive">ERROR</p><p class="mb-3 text-muted">{error}</p><Button variant="outline" size="sm" onClick={() => cargarPagina(0)}>Reintentar</Button></div>
+        <div class="flex flex-col items-center justify-center border border-destructive/40 bg-destructive/5 p-8 text-center">
+          <span class="mb-4 text-3xl" aria-hidden="true">📡</span>
+          <p class="mb-2 font-mono text-xs uppercase tracking-wider text-destructive">Sin conexión o error de red</p>
+          <p class="mb-6 max-w-md text-sm text-muted">No pudimos cargar los productos. Verifica tu conexión a internet o intenta de nuevo.</p>
+          <Button variant="outline" size="sm" onClick={() => cargarPagina(0)}>Reintentar</Button>
+        </div>
       )}
+
       {productos.length > 0 && (
         <div class="grid grid-cols-2 gap-px bg-border md:grid-cols-3 lg:grid-cols-4">
           {productos.map((p, idx) => {
@@ -94,7 +105,9 @@ export default function HomeView({ initialProductos }: { initialProductos?: Prod
           })}
         </div>
       )}
+
       <div ref={centinelaRef} class="h-px w-full" />
+      
       {cargando && productos.length > 0 && (<div class="flex items-center justify-center gap-3 py-8 font-mono text-xs uppercase tracking-wider text-muted"><span class="h-3 w-3 animate-spin rounded-full border border-border border-t-primary"></span>Cargando más…</div>)}
       {!hayMas && productos.length > 0 && (<div class="py-8 text-center font-mono text-[10px] uppercase tracking-[0.3em] text-muted">— Fin del catálogo — ({productos.length} productos)</div>)}
     </section>

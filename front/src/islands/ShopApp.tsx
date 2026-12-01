@@ -20,11 +20,17 @@ const Fallback = () => (
 
 export default function ShopApp({ initialProductos }: { initialProductos?: Producto[] } = {}) {
   const v = view.value;
-  useEffect(() => { bootstrapAuth(); initCurrency(); }, []);
+  
+  useEffect(() => { 
+    bootstrapAuth(); 
+    initCurrency(); 
+  }, []);
+
   useEffect(() => {
     const wrap = document.getElementById('hero-wrap');
     if (wrap) (wrap as HTMLElement).hidden = v !== 'home';
   }, [v]);
+
   return (
     <>
       {v === 'home' && <HomeView initialProductos={initialProductos} />}
