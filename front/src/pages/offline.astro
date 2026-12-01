@@ -1,0 +1,62 @@
+---
+export const prerender = true;
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ff6b1a" />
+    <meta name="robots" content="noindex" />
+    <title>Sin conexión — Embedia</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+      body{
+        background:#0a0a0a;color:#ededed;min-height:100vh;
+        font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:1.5;
+        display:grid;place-items:center;padding:24px;
+      }
+      .card{
+        max-width:420px;width:100%;text-align:center;
+        border:1px solid #262626;padding:40px 32px;border-radius:6px;
+        background:#111111;
+      }
+      .icon{
+        display:inline-grid;place-items:center;
+        width:56px;height:56px;margin:0 auto 24px;
+        background:rgba(255,107,26,0.1);color:#ff6b1a;
+        border-radius:50%;font-size:28px;
+      }
+      h1{font-size:20px;font-weight:700;margin-bottom:8px;letter-spacing:-0.02em}
+      p{color:#8a8a8a;font-size:14px;margin-bottom:24px}
+      .btn{
+        display:inline-flex;align-items:center;justify-content:center;gap:8px;
+        background:#ff6b1a;color:#0a0a0a;
+        padding:10px 20px;border-radius:4px;
+        text-decoration:none;font-weight:600;font-size:13px;
+        font-family:'JetBrains Mono',ui-monospace,monospace;
+        text-transform:uppercase;letter-spacing:0.08em;
+        border:none;cursor:pointer;transition:background .15s;
+      }
+      .btn:hover{background:#ff8a4a}
+      .hint{
+        margin-top:24px;padding-top:24px;border-top:1px solid #262626;
+        font-family:'JetBrains Mono',ui-monospace,monospace;
+        font-size:11px;color:#525252;text-transform:uppercase;letter-spacing:0.08em;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="icon" aria-hidden="true">📡</div>
+      <h1>Sin conexión</h1>
+      <p>No pudimos cargar esta página. Revisa tu conexión a internet e intenta de nuevo.</p>
+      <button class="btn" onclick="location.reload()">Reintentar</button>
+      <div class="hint">Embedia · Modo offline</div>
+    </div>
+    <script is:inline>
+      window.addEventListener('online', () => location.reload());
+    </script>
+  </body>
+</html>
