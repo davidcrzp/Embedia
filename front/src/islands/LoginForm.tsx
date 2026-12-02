@@ -37,7 +37,6 @@ export default function LoginForm() {
             {error && <div class="border-l-2 border-destructive bg-destructive/5 p-3 text-sm"><p class="font-mono text-xs uppercase text-destructive">Error</p><p class="mt-1 text-muted">{error}</p></div>}
             <Button type="submit" class="w-full font-mono text-xs uppercase tracking-wider" disabled={enviando || (modo === 'registro' && (password !== confirmPassword || password.length < 6))}>{enviando ? 'Procesando…' : modo === 'login' ? 'Entrar' : 'Crear cuenta'}</Button>
           </form>
-          <div class="mt-8 border-t border-border pt-6"><p class="mb-2 font-mono text-label uppercase text-muted">Demo</p><p class="font-mono text-xs text-muted">cliente@embedia.com · cliente1234</p><p class="font-mono text-xs text-muted">admin@embedia.com · admin1234</p></div>
         </div>
       </main>
     </div>
